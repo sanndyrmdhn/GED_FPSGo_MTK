@@ -1,135 +1,51 @@
+<div align="center">
+
 # Graphics Enhancement Driver & FPSGo
 
-MediaTek graphics enhancement isn't typically a single "driver" file you install manually. Instead, it is a combination of hardware-level features and system-level software optimizations.
+**MediaTek Hardware-Level Graphics & Frame Pacing Tuning Module**
 
-## Check Driver Availability
+<p>
+  <img src="https://img.shields.io/badge/Platform-MediaTek%20%2F%20Mali-FF6F00?style=for-the-badge&logo=android&logoColor=white" alt="Platform" />
+  <img src="https://img.shields.io/badge/Android-12%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 12+" />
+  <img src="https://img.shields.io/badge/Kernel-4.14%2B-FCC624?style=for-the-badge&logo=linux&logoColor=black" alt="Kernel 4.14+" />
+  <img src="https://img.shields.io/badge/Magisk-26%2B-00AF9C?style=for-the-badge&logo=magisk&logoColor=white" alt="Magisk 26+" />
+</p>
+
+<p>
+  <a href="https://github.com/sanndyrmdhn/Graphics-Enhancement-Driver/releases">
+    <img src="https://img.shields.io/github/v/release/sanndyrmdhn/Graphics-Enhancement-Driver?style=flat-square&label=Latest%20Release&color=blue" alt="Latest Release" />
+  </a>
+  <a href="https://github.com/sanndyrmdhn/Graphics-Enhancement-Driver/releases">
+    <img src="https://img.shields.io/github/downloads/sanndyrmdhn/Graphics-Enhancement-Driver/total?style=flat-square&label=Downloads&color=success" alt="Downloads" />
+  </a>
+  <img src="https://img.shields.io/github/last-commit/sanndyrmdhn/Graphics-Enhancement-Driver?style=flat-square&label=Last%20Update&color=informational" alt="Last Commit" />
+  <img src="https://img.shields.io/github/stars/sanndyrmdhn/Graphics-Enhancement-Driver?style=flat-square&color=yellow" alt="Stars" />
+</p>
+
+</div>
+
+---
+
+### What You Get After Installing
+
+Instead of manual tweaking, this module runs automatically after boot via `service.sh` to unlock sustained gaming performance on MediaTek devices:
+
+| Benefit | What It Actually Does |
+| :--- | :--- |
+| **More Aggressive GPU & Game Boost** | Enables `gx_frc_mode`, `gx_boost_on`, `gx_game_mode`, `ged_smart_boost`, and pushes `gpu_boost_level` to `101` so the GPU responds faster under heavy 3D loads. |
+| **Smoother Frame Pacing (FPSGo)** | Boosts top-app tasks (`boost_ta`), disables low-FPS adoption (`adopt_low_fps = 0`), and tunes `llf_task_policy` so games stay closer to target FPS with fewer sudden drops. |
+| **Less Thermal & Battery Throttling** | Disables MediaTek PPM thermal/power/DLPT throttling policies and turns off GPUFREQ upper limits for `THERMAL`, `BATT_OC`, `BATT_LOW`, `BATT_PERCENT`, and `PBM`—applied 2 minutes after boot (`sleep 120`) for boot stability. |
+| **Better Memory Reclaim Under Load** | Tunes RTMM (`auto_reclaim_max`, `global_reclaim_max`, `default_reclaim_swappiness`) and enables swap VMA readahead so background memory clears more smoothly during gaming. |
+
+---
+
+### Check Driver Availability
+
+Verify whether your device supports these interfaces using **Termux** or a **Terminal Emulator** *(tested on Redmi 10 5G, HyperOS Android 14)*:
+
+<details>
+<summary><b>1. GED Parameters</b> — <code>/sys/module/ged/parameters/</code></summary>
+
 ```bash
-( Device Redmi 10 5G HyperOS A14 )
-
-#Using Terminal Emulator or Termux ( GED )
 su
 ls /sys/module/ged/parameters/
-
-#For result command ( supported GED ) 
-ap_self_frc_detection_rate     ged_smart_boost
-boost_amp                      gpu_block
-boost_extra                    gpu_bottom_freq
-boost_gpu_enable               gpu_bw_err_debug
-boost_upper_bound              gpu_cust_boost_freq
-cpu_boost_policy               gpu_cust_upbound_freq
-deboost_reduce                 gpu_debug_enable
-enable_cpu_boost               gpu_dvfs_enable
-enable_game_self_frc_detect    gpu_idle
-enable_gpu_boost               gpu_loading
-g_fb_dvfs_threshold            gx_boost_on
-g_gpu_timer_based_emu          gx_dfps
-ged_boost_enable               gx_fb_dvfs_margin
-ged_force_mdp_enable           gx_force_cpu_boost
-ged_log_perf_trace_enable      gx_frc_mode
-ged_log_trace_enable           gx_game_mode
-ged_monitor_3D_fence_debug     gx_top_app_pid
-ged_monitor_3D_fence_disable   is_GED_KPI_enabled
-ged_monitor_3D_fence_systrace  target_t_cpu_remained
-
-#Using Terminal Emulator or Termux ( FPSGo )
-su
-ls /sys/kernel/fpsgo
-
-#For result command ( supported FPSGo )
-common  fbt  fstb  minitop  xgf
-
-#Using Terminal Emulator or Termux ( MTK PPM )
-su
-cat /proc/ppm/policy_status
-
-#For result command ( supported MTK PPM )
-[0] PPM_POLICY_PTPOD: disabled
-[1] PPM_POLICY_UT: disabled
-[3] PPM_POLICY_FORCE_LIMIT: disabled
-[4] PPM_POLICY_PWR_THRO: disabled
-[5] PPM_POLICY_THERMAL: disabled
-[6] PPM_POLICY_DLPT: disabled
-[7] PPM_POLICY_HARD_USER_LIMIT: enabled
-[8] PPM_POLICY_USER_LIMIT: disabled
-[9] PPM_POLICY_LCM_OFF: disabled
-[2] PPM_POLICY_SYS_BOOST: enabled
-
-Usage: echo <idx> <1/0> > /proc/ppm/policy_status
-
-#Using Terminal Emulator or Termux ( GPUFREQ )
-su
-cat /proc/gpufreq/gpufreq_limit_table
-
-#For result command ( supported GPUFREQ )
-echo [id][up_enable][low_enable] > /proc/gpufreq/gpufreq_limit_table
-ex: echo 3 0 0 > /proc/gpufreq/gpufreq_limit_table
-means disable THERMAL upper_limit_idx & lower_limit_idx
-
-         [name]  [id]     [prio]   [up_idx] [up_enable]  [low_idx] [low_enable]
-         STRESS     0          8         -1          1         -1          1
-           PROC     1          7         -1          1         -1          1
-          PTPOD     2          6         -1          1         -1          1
-        THERMAL     3          5         -1          0         -1          1
-        BATT_OC     4          5         -1          0         -1          1
-       BATT_LOW     5          5         -1          0         -1          1
-   BATT_PERCENT     6          5         -1          0         -1          1
-            PBM     7          5          0          0         -1          1
-         POLICY     8          4         -1          1         -1          1
-
-
-```
-
-## What Has Been Changed:
-```bash
-#services.sh
-#Tweak with Graphics Enhancement Driver And FPSGo
-echo 1 > /sys/module/ged/parameters/gx_frc_mode
-echo 1 > /sys/module/ged/parameters/gx_boost_on
-echo 1 > /sys/module/ged/parameters/gx_game_mode
-echo 1 > /sys/module/ged/parameters/cpu_boost_policy
-echo 1 > /sys/module/ged/parameters/boost_extra
-echo 1 > /sys/module/ged/parameters/ged_smart_boost
-echo 1 > /sys/module/ged/parameters/ged_boost_enable
-echo 0 > /sys/module/ged/parameters/is_GED_KPI_enabled
-echo 101 > /sys/kernel/ged/hal/gpu_boost_level
-echo 1 > /sys/kernel/fpsgo/fbt/boost_ta
-echo 0 > /sys/kernel/fpsgo/fstb/adopt_low_fps
-echo 2 > /sys/kernel/fpsgo/fbt/llf_task_policy
-
-# RTMM
-echo 800 > /sys/kernel/mm/rtmm/reclaim/auto_reclaim_max
-echo 2048 > /sys/kernel/mm/rtmm/reclaim/global_reclaim_max
-echo 80 > /sys/kernel/mm/rtmm/reclaim/default_reclaim_swappiness
-echo true > /sys/kernel/mm/swap/vma_ra_enabled
-
-#Sleep 2 minute
-sleep 120
-
-#MTK PPM
-echo 2 1 > /proc/ppm/policy_status
-echo 5 0 > /proc/ppm/policy_status
-echo 4 0 > /proc/ppm/policy_status
-echo 6 0 > /proc/ppm/policy_status
-
-#GPUFREQ Disable Thermal
-echo 3 0 1 > /proc/gpufreq/gpufreq_limit_table
-echo 4 0 1 > /proc/gpufreq/gpufreq_limit_table
-echo 5 0 1 > /proc/gpufreq/gpufreq_limit_table
-echo 6 0 1 > /proc/gpufreq/gpufreq_limit_table
-echo 7 0 1 > /proc/gpufreq/gpufreq_limit_table
-
-
-```
-
-## Compatibility
-
-- Device with MediaTek processor and Mali GPU
-- Android 10.0 or higher
-- Kernel version 4.14 or higher
-- Magisk 26 or higher
-
-## Download
-
-- Download from the [release page](https://github.com/sanndyrmdhn/Graphics-Enhancement-Driver/releases)
-- Download and flash the zip in magisk manager ( Not tested in KSU and APatch )
-- Reboot the device
